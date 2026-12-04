@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "jobs": [
+    "filesystem-objects"
+  ],
+  "profiles": [
+    {
+      "id": "any",
+      "load": {},
+      "cost": "none",
+      "regions": [
+        "any"
+      ],
+      "compliance": []
+    }
+  ],
+  "notes": ""
+}

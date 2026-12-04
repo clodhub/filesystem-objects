@@ -1,0 +1,19 @@
+{
+  "id": "com.clodhub.filesystem-objects",
+  "name": "Filesystem object storage",
+  "kind": "component",
+  "status": "example",
+  "package": "pkg:clod/com.clodhub/filesystem-objects",
+  "version": "0.1.0",
+  "ports": [
+    {
+      "id": "object-storage",
+      "name": "Object storage",
+      "direction": "output",
+      "kind": "interface",
+      "type": "com.clodhub/object-storage",
+      "version": "1.0.0"
+    }
+  ],
+  "settings": []
+}

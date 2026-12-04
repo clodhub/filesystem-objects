@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "filesystem-objects-connected",
+  "title": "Filesystem object storage: connected consumer",
+  "status": "example",
+  "view": "component",
+  "focus": "component",
+  "definitions": [
+    {
+      "id": "com.clodhub.filesystem-objects",
+      "name": "Filesystem object storage",
+      "kind": "component",
+      "status": "example",
+      "package": "pkg:clod/com.clodhub/filesystem-objects",
+      "version": "0.1.0",
+      "ports": [
+        {
+          "id": "object-storage",
+          "name": "Object storage",
+          "direction": "output",
+          "kind": "interface",
+          "type": "com.clodhub/object-storage",
+          "version": "1.0.0"
+        }
+      ],
+      "settings": []
+    },
+    {
+      "id": "consumer",
+      "name": "Example application consumer",
+      "kind": "application",
+      "status": "example",
+      "revision": "0.1.0",
+      "ports": [
+        {
+          "id": "object-storage",
+          "name": "Object storage",
+          "direction": "input",
+          "kind": "interface",
+          "type": "com.clodhub/object-storage",
+          "version": "1.0.0",
+          "required": true,
+          "cardinality": "one"
+        }
+      ],
+      "settings": []
+    }
+  ],
+  "instances": [
+    {
+      "id": "component",
+      "name": "Filesystem object storage",
+      "definition": "com.clodhub.filesystem-objects",
+      "configuration": {}
+    },
+    {
+      "id": "consumer",
+      "name": "Example consumer",
+      "definition": "consumer",
+      "configuration": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": {
+        "instance": "component",
+        "port": "object-storage"
+      },
+      "target": {
+        "instance": "consumer",
+        "port": "object-storage"
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "com.clodhub/object-storage",
+    "version": "1.0.0",
+    "description": "Server-side object storage. Objects contain at most 16777216 bytes. Keys are nonempty well-formed Unicode of at most 1024 UTF-8 bytes, without controls, backslashes, empty path segments, or dot and parent segments. Metadata uses lowercase keys and non-control text, with at most 512 UTF-8 bytes of JSON. Listing order compares UTF-8 bytes. Exports are not concurrent-write snapshots; imports can be partial after a failure. Closing refuses new operations; started operations may complete or fail."
+  },
+  "x-clodhub-modules": {"server": "server/index.ts"},
+  "methods": [
+    {
+      "name": "createObjectStorage", "paramStructure": "by-position",
+      "params": [{"name": "options", "required": false, "schema": {"type": "object", "properties": {
+        "simulate": {"type": "boolean", "default": false},
+        "directory": {"type": "string", "minLength": 1, "description": "Local storage context. Filesystem providers use it; remote providers accept and ignore it. No null bytes."},
+        "env": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Environment context. Providers accept string or undefined values and read their documented variables, or ignore this context when unnecessary."}
+      }, "additionalProperties": true, "description": "Every provider accepts simulate, directory and env so one bootstrap call works across local and remote stores. Invalid common fields are refused even in simulation. Providers document additional configuration fields. simulate:true creates a fresh network-free in-memory store."}}],
+      "result": {"name": "store", "schema": {"type": "object", "description": "An ObjectStorage handle with mode simulated or live and the methods below. Factory configuration errors throw ObjectStorageError."}}
+    },
+    {
+      "name": "ObjectStorage.put", "paramStructure": "by-position",
+      "params": [
+        {"name": "key", "required": true, "schema": {"type": "string"}},
+        {"name": "body", "required": true, "schema": {"type": "object", "description": "A JavaScript Uint8Array, including Buffer. Ordinary arrays and strings are refused."}},
+        {"name": "options", "required": false, "schema": {"$ref": "#/components/schemas/PutOptions"}}
+      ],
+      "result": {"name": "head", "schema": {"$ref": "#/components/schemas/ObjectHead"}},
+      "description": "Replace one object's bytes and metadata together, copying caller input. Resolves to metadata without the body. An uncertain failure is not automatically retried."
+    },
+    {
+      "name": "ObjectStorage.get", "paramStructure": "by-position",
+      "params": [{"name": "key", "required": true, "schema": {"type": "string"}}],
+      "result": {"name": "object", "schema": {"anyOf": [{"type": "null"}, {"allOf": [{"$ref": "#/components/schemas/ObjectHead"}, {"type": "object", "properties": {"body": {"type": "object", "description": "A fresh Uint8Array"}}, "required": ["body"]}]}]}},
+      "description": "Return fresh bytes and metadata, or null when the object is absent."
+    },
+    {
+      "name": "ObjectStorage.head", "paramStructure": "by-position",
+      "params": [{"name": "key", "required": true, "schema": {"type": "string"}}],
+      "result": {"name": "head", "schema": {"anyOf": [{"type": "null"}, {"$ref": "#/components/schemas/ObjectHead"}]}},
+      "description": "Return metadata without a body, or null. A provider may read object bytes to verify the digest."
+    },
+    {
+      "name": "ObjectStorage.delete", "paramStructure": "by-position",
+      "params": [{"name": "key", "required": true, "schema": {"type": "string"}}],
+      "result": {"name": "nothing", "schema": {"type": "null", "description": "The JavaScript promise resolves without a value."}},
+      "description": "Remove the current object. Deleting an absent object succeeds. Provider version retention is not changed."
+    },
+    {
+      "name": "ObjectStorage.list", "paramStructure": "by-position",
+      "params": [{"name": "options", "required": false, "schema": {"type": "object", "properties": {"prefix": {"type": "string", "default": ""}, "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100}, "cursor": {"type": "string", "minLength": 1, "maxLength": 8192}}, "additionalProperties": false}}],
+      "result": {"name": "page", "schema": {"type": "object", "properties": {"keys": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "cursor": {"type": ["string", "null"]}}, "required": ["keys", "cursor"], "additionalProperties": false}},
+      "description": "Return a page. Reuse an opaque cursor only with the same prefix; cursors are not portable between providers."
+    },
+    {
+      "name": "ObjectStorage.exportObjects", "paramStructure": "by-position", "params": [],
+      "result": {"name": "records", "schema": {"type": "object", "description": "An asynchronous iterable of ObjectExport records."}}
+    },
+    {
+      "name": "ObjectStorage.importObjects", "paramStructure": "by-position",
+      "params": [{"name": "records", "required": true, "schema": {"type": "object", "description": "A synchronous or asynchronous iterable of ObjectExport records. Each record is validated before its write."}}],
+      "result": {"name": "counts", "schema": {"type": "object", "properties": {"objects": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}, "required": ["objects", "bytes"], "additionalProperties": false}}
+    },
+    {
+      "name": "ObjectStorage.close", "paramStructure": "by-position", "params": [],
+      "result": {"name": "nothing", "schema": {"type": "null", "description": "The JavaScript promise resolves without a value."}},
+      "description": "Idempotently close the store and release its owned resources. Later operations reject with CLOSED."
+    }
+  ],
+  "components": {
+    "schemas": {
+      "PutOptions": {
+        "type": "object", "properties": {
+          "contentType": {"type": "string", "maxLength": 256, "default": "application/octet-stream", "description": "An ASCII media type without controls."},
+          "metadata": {"type": "object", "propertyNames": {"pattern": "^[a-z0-9][a-z0-9_.-]{0,62}$"}, "additionalProperties": {"type": "string"}}
+        }, "additionalProperties": false
+      },
+      "ObjectHead": {
+        "type": "object", "properties": {
+          "key": {"type": "string"}, "size": {"type": "integer", "minimum": 0, "maximum": 16777216},
+          "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the bytes"},
+          "contentType": {"type": "string"}, "metadata": {"type": "object", "additionalProperties": {"type": "string"}}
+        }, "required": ["key", "size", "digest", "contentType", "metadata"]
+      },
+      "ObjectExport": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ObjectHead"},
+          {"type": "object", "properties": {"format": {"const": 1}, "body": {"type": "string", "contentEncoding": "base64"}}, "required": ["format", "body"]}
+        ],
+        "description": "Exactly format, key, size, digest, contentType, metadata and body. Imported byte lengths and digests must match."
+      },
+      "ObjectStorageError": {
+        "type": "object", "properties": {
+          "code": {"enum": ["INVALID_INPUT", "NOT_CONFIGURED", "IO_ERROR", "PROVIDER_ERROR", "UNAVAILABLE", "CORRUPT_OBJECT", "CLOSED"]},
+          "message": {"type": "string"}
+        }, "required": ["code", "message"], "description": "An exported JavaScript Error subclass. Operations reject with this error; provider errors do not expose credentials or raw service error text."
+      }
+    }
+  }
+}
